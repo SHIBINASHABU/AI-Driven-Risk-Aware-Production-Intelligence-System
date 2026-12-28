@@ -27,6 +27,15 @@ def init_db():
             status TEXT
         )
     """)
+    # Migrate older databases created before vibration/temperature were added.
+    # CREATE TABLE IF NOT EXISTS does not update an existing SQLite table.
+    cur.execute("PRAGMA table_info(machines)")
+    existing_columns = {row[1] for row in cur.fetchall()}
+    if "vibration" not in existing_columns:
+        cur.execute("ALTER TABLE machines ADD COLUMN vibration REAL NOT NULL DEFAULT 3.0")
+    if "temperature" not in existing_columns:
+        cur.execute("ALTER TABLE machines ADD COLUMN temperature REAL NOT NULL DEFAULT 60.0")
+
     cur.execute("""
         CREATE TABLE IF NOT EXISTS jobs (
             job_id TEXT PRIMARY KEY,
